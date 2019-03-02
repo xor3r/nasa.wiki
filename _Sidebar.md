@@ -1,6 +1,6 @@
 **Зміст**
 
-* [Домашня сторінка](https://github.com/damoklov/nasa/wiki/Домашня-сторінка-проекту)
+* [Домашня сторінка](https://github.com/damoklov/nasa/wiki/Home/)
 * [Затвердження теми курсової роботи](https://github.com/damoklov/nasa/wiki/Затвердження-теми-курсової-роботи)
 * [Перший етап виконання курсової роботи](https://github.com/damoklov/nasa/wiki/Перший-етап-виконання-курсової-роботи)
 * [Тижневі звіти](https://github.com/damoklov/nasa/wiki/Тижневі-звіти)
