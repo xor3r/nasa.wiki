@@ -40,6 +40,8 @@
 
 ==== '''Фотографії за увесь час, відсортовані за марсіанським днем''' ====
 Цей [https://mars.jpl.nasa.gov/msl-raw-images/image/image_manifest.json JSON файл] надає доступ до фотографій з марсоходу, які були зроблені за увесь час. Його структура така:
+[[https://github.com/damoklov/nasa/blob/master/screenshots/image_manifest_sol.png]]
+<br>
 * Тип файлу (type)
 * Останній марсіанський день, коли були зроблені фото (latest_sol)
 * Загальна кількість фото (num_images)
@@ -52,6 +54,8 @@
 
 ==== '''Фотографії за окремий марсіанський день''' ====
 Цей [https://mars.jpl.nasa.gov/msl-raw-images/image/images_sol2320.json JSON файл] забезпечує доступ до фото та даних про них станом на, до прикладу, 21.02.2019. Його структура така:
+[[https://github.com/damoklov/nasa/blob/master/screenshots/images_sol.png]]
+<br>
 * Тип файлу (type)
 * Останній земний день, коли були зроблені фото (most_recent)
 * Марсіанський порядковий номер дня (sol)
@@ -65,6 +69,8 @@
 
 ==== '''Бібліотека фото та відео від NASA''' ====
 Цей [https://images-api.nasa.gov/search?description_508=mars%20panorama&media_type=image JSON файл] дає мені змогу отримувати необхідні дані (зокрема, панорамні фото). Його структура така:
+[[https://github.com/damoklov/nasa/blob/master/screenshots/search_panoramas_json.png]]
+<br>
 * 1 рівень (collection)
 * 2 рівень - метадані (metadata)
 ** Кількість отриманих сторінок на запит (total_hits)
@@ -94,7 +100,9 @@
 
 === '''Appetize.io API''' ===
 [https://appetize.io/docs#api-overview Документація до АРІ]
-
+<br>
+[[https://github.com/damoklov/nasa/blob/master/screenshots/appetize_response.png]]
+<br>
 Даний АРІ дозволяє, зокрема, побачити список усіх своїх активних додатків та отримати наступні дані:
 * Дата створення (created)
 * Дата останнього оновлення (updated)
