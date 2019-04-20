@@ -1,0 +1,100 @@
+== '''Опис абстрактних типів даних, які необхідні для проведення дослідження''' ==
+
+Мною було створено початкові ADT. Не виключено, що впродовж роботи над проектом мені буде необхідно додавати нові ADT чи структури даних.
+
+Для мого дослідження першочергово був необхідний клас, який дозволить зручну взаємодію із картою з пакунку Folium.
+Його структуру можна побачити нижче, а також у коді репозиторію у папці ''classes'', файл ''map_class.py''
+
+<source lang="python">
+import folium
+from modules.parse_location import get_locations
+
+
+class Map:
+    ATTR = '<a href="https://github.com/openplanetary/opm/wiki/OPM-Basemaps" target="blank">OpenPlanetaryMap</a>'
+    TILE = 'https://cartocdn-gusc.global.ssl.fastly.net/opmbuilder/api/v1/map/named/opm-mars-basemap-v0-1/all/{z}/{x}/{y}.png'
+
+    def __init__(self, data):
+        self.data = data
+        self.m = folium.Map(attr=f'NASA/MOLA |{Map.ATTR}',
+                            location=(-4.58946695213448, 137.441633498919),
+                            min_zoom=1,
+                            max_zoom=20,
+                            tiles=Map.TILE,
+                            zoom_start=12,
+                            prefer_canvas=False)
+
+    def add_lines(self, data):
+        folium.PolyLine([tuple(map(float, pair)) for pair in data]).add_to(self.m)
+
+    def add_circle_marker(self, location, popup, fill_color, color, radius):
+        self.m.add_child(folium.CircleMarker(
+            location=location,
+            popup=str(popup),
+            fill_color=fill_color,
+            color=color,
+            radius=radius))
+
+    def save_map(self, filename):
+        self.m.save(filename)
+
+    def add_popup_image(self, img_link, width, height, location_tuple):
+        iframe = folium.IFrame(
+            '<img src={} style="width:100%; height:100%;">'.format(img_link),
+            width=width,
+            height=height)
+        popup = folium.Popup(iframe, max_width=2500)
+        folium.Marker(location_tuple, popup=popup).add_to(self.m)
+
+    @staticmethod
+    def need_to_update_map(filename):
+        f = open(filename, 'r', errors='ignore', encoding='utf-8')
+        first_locations = tuple(f.readline().strip().split(','))
+        locations = get_locations()
+        if locations[0] == first_locations:
+            return False
+        else:
+            return True
+
+</source>
+
+Методи, які я використовую, виконують наступні завдання:
+* Додавання шляху пересування марсохода поверхнею планети як суцільну лінію на карті.
+* Додавання початкової та останньої точки перебування марсохода.
+* Збереження карти.
+* Додавання фотографій з марсу, рівномірно розподілених на мапі.
+* Перевірка потреби оновлення карти за допомогою відкриття динамічного файлу у мережі Інтернет.
+
+== '''Використані структури та типи даних''' ==
+У цьому розділі міститься опис тих структур даних, які я вважаю найбільш оптимальними для забезпечення швидкодії та оптимізації використання ОЗП при роботі із даними.
+
+=== '''Multiset''' ===
+Для тимчасового (одноразового проходження) збереження локацій типу даних tuple/string впродовж роботи програми я використовую ADT Multiset, оскільки це забезпечує перегляд та доступ до необхідних елементів за мінімальне співвідношення пам'яті-часу.
+
+У ADT Multiset я прийняв рішення використати структуру даних Linked List (набір Node'ів), бо це є оптимальним для перебору усіх елементів в одному напрямку один раз за сталий час.
+
+=== '''DynamicArray''' ===
+Для постійного збереження локацій типу даних tuple/string впродовж роботи програми я використовую ADT Dynamic Array, оскільки це забезпечує перегляд, видалення та доступ до необхідних елементів багаторазово.
+
+Це необхідно для доступу до локацій за індексом.
+
+=== '''Array''' ===
+Для збереження фіксованої кількості посилання типу даних string впродовж роботи програми я використовую ADT Array, адже це дозволяє за мінімальну кількість використаної ОЗП перебрати дані із цього масиву.
+
+Цей ADT також забезпечує собі швидкодію за допомогою використання вбудованого пакунку ctypes, який містить об'єкти мови програмування С, інтерпретовані мовою Python.
+
+== '''Діаграми класів''' ==
+=== '''Використані структури'''===
+
+[[https://github.com/damoklov/nasa/blob/master/diagrams/ADTDiagram.png]]
+
+Основні методи цих класів передбачають наступне:
+* Вставка елементів у структуру даних.
+* Доступ до елементу за вказаним місцем.
+* Видалення елементів зі структури даних.
+* Ітерація структурою даних.
+
+=== '''ADT-клас, який використовується для забезпечення створення та модифікації карти''' ===
+[[https://github.com/damoklov/nasa/blob/master/diagrams/MapDiagram.png]]
+
+Цей клас, як було вказано вище, сприяє комфортній взаємодії із картою, що створюватиметься.
