@@ -1,0 +1,140 @@
+== '''Дані для обробки програмою''' ==
+
+Основні дані, з якими працює програма - це:
+* Веб-сторінка
+** Місце перебування (довгота, широта) марсохода з CSV файлу у репозиторію (21758 точок)
+** Вибрані зображення з АРІ NASA (посилання на JSON файл з даними про кожне фото; 20 фото, на даний час)
+** Зображення з АРІ NASA на запит користувача (посилання на JSON файл з даними про кожне фото, яке формується в залежності від запиту користувача; подальша обробка цих фото бібліотекою Jinja та формування динамічної веб-галереї; кількість змінна)
+* Додаток на Android
+** Зображення з АРІ NASA (посилання на JSON файл з панорамними фото; їхнє використання у додатку; 7 фото, на даний час) 
+
+== '''Опис результатів обчислювальних експериментів''' ==
+
+Моя програма виконує обчислення на server-side, щоб не навантажувати браузер користувача на client-side.
+
+=== '''Поділ даних''' ===
+Дані, які використовуються у моєму проекті, поділяються на два напрямки:
+* Веб-сторінка
+* Додаток на Android
+
+==== '''Веб-сторінка''' ====
+Веб-сторінка функціонує з використанням бібліотек Flask, Jinja та Bootstrap.
+
+Дані, які використовуються, наступні:
+* Перш за все, для побудови карти програма виконує парсинг файлу NASA, який постійно оновлюється, з метою отримання актуальних координат перебування марсохода.
+<source lang='python'>
+from xml.dom import minidom
+import urllib.request
+
+def get_locations():
+    locs = 'http://mars.jpl.nasa.gov/msl-raw-images/locations.xml'
+    data = urllib.request.urlopen(locs).read()
+    xmldoc = minidom.parseString(data)
+    lon = xmldoc.getElementsByTagName('lon')
+    lat = xmldoc.getElementsByTagName('lat')
+    featureCollection = list()
+    for i in range(len(lat)):
+        featureCollection.append((lat[i].firstChild.nodeValue,
+                                  lon[i].firstChild.nodeValue))
+    return featureCollection
+</source>
+* За допомогою даних, які я отримав із XML файлу з локаціями марсоходу, програма виконує побудову динамічної карти на основі бібліотеки Folium. Ці дані є у CSV файли та обробляються програмою при зчитуванні файлу як float-point цифри. Координати кожної точки згодом переносяться на карту за допомогою вбудованого інструмента додавання маркерів на мапу.
+<source lang='python'>
+def readfile():
+    f = open('../data/locations.csv', 'r', errors='ignore', encoding='utf-8')
+    data = (tuple(line.strip().split(',')) for line in f)
+    return data
+
+def build_map(data, links):
+    m = Map(data)
+    line_locations = Multiset()
+    stored_locations = DynamicArray()
+    for pair in data:
+        line_locations.add(pair)
+        stored_locations.append(pair)
+    m.add_lines(line_locations)
+    m.add_circle_marker(stored_locations[0], stored_locations[0],
+                        'blue', 'red', 8)
+    m.add_circle_marker(stored_locations[len(stored_locations)-1],
+                        stored_locations[len(stored_locations)-1],
+                        'blue', 'red', 8)
+    loc = 100
+    for link in links:
+        m.add_popup_image(link,
+                          width=200,
+                          height=200,
+                          location_tuple=stored_locations[loc])
+        loc += 1000
+    m.save_map('../templates/mars.html')
+    return m
+</source>
+* До окремих (20 шт.) маркерів на мапі додаються відповідні фото, які програма отримала за допомогою функції пошуку зображень. Ці зображення згодом користувач має можливість побачити, натиснувши вказівником миші на маркер синього кольору.
+<source lang="python">
+def find_images():
+    URL = 'https://api.nasa.gov/mars-photos/api/v1/rovers/curiosity/photos?sol=1000&camera=mast&api_key=DEMO_KEY'
+    link_storage = Array(20)
+    response = urllib.request.urlopen(URL)
+    data = json.loads(response.read())
+
+    for i in range(20):
+        link_storage[i] = data['photos'][i]['img_src']
+
+    return link_storage
+</source>
+* У користувачів також є можливість виконати пошук за обраною датою через відповідний розділ сайту. Також є функція пошуку лише по одній з камер, які встановлені на марсоході (її користувач обирає зі вкладеного списку). Тоді ці два значення (дата та назва камери) передаються на опрацювання; подається відповідний запит за сформованим посиланням до АРІ NASA, яка повертає JSON файл із даними за вказаними параметрами. Звідти програма вибирає лише посилання на фото та формує динамічну галерею із усіх знайдених зображень.
+<source lang='python'>
+from urllib.request import urlopen
+from json import load
+
+def search_images(date, camera):
+    if date:
+        date = '&earth_date=' + date
+    if camera:
+        camera = '&camera=' + camera
+    URL = 'https://api.nasa.gov/mars-photos/api/v1/rovers/curiosity/photos?api_key=DEMO_KEY{0}{1}'.format(date, camera)
+    json_file = load(urlopen(URL))
+    photo_links = set()
+    if json_file['photos'] != list():
+        for i in range(len(json_file['photos'])):
+            photo_links.add(json_file['photos'][i]['img_src'])
+        return photo_links
+    else:
+        return None
+</source>
+
+Результатом отримання цих даних є повноцінний сайт, який дозволяє користувачеві на інтуїтивно-зрозумілому рівні отримати доступ до фотографій із архівів марсоходу NASA за будь-який час (з його висадки на планеті до сьогоднішнього дня), завантажити додаток для свого телефону, а також отримувати цікаву інформацію про історію перебування марсоходу, його "маневрування" та фотографії, які були зроблені в окремих місцях.
+
+==== '''Додаток на Android''' ====
+Додаток для смартфонів на ОС Android частково написаний на C#. У ньому використовуються панорамні фото, які я програмно отримую зі сховищ зображень NASA, а тоді зберігаю локально на комп'ютері. Для розробки додатку використовується двигун Unity.
+
+Дані, які використовуються, наступні:
+* Панорамні фото з галереї NASA, які я отримую за допомогою фільтрації тегами ''center=JPL'' та ''media_type=image''. Користувачеві надається файл з розширенням АРК, який можна завантажити у відповідному розділі на сайті. Після встановлення, користувач отримує повноцінний додаток, який можна використовувати в комбінації із Google Cardboard (тримач для смартфона на рівні очей), що дозволяє користувачеві побачити локації Марсу у форматі 360*.
+<source lang='python'>
+import urllib.request
+import json
+import wget
+
+def search():
+	url = "https://images-api.nasa.gov/search?q=mars%20360&media_type=image&center=JPL"
+	json_file = json.load(urllib.request.urlopen(url))
+	return json_file
+
+def create_datasets(jsonFILE):
+	dataset = list()
+	for data in jsonFILE['collection']['items']:
+		dataset.append((data['data'][0]['nasa_id'],
+						data['data'][0]['date_created'],
+						data['href']))
+	return dataset
+
+def load_metadata(dataset):
+	for item in dataset:
+		url = item[2]
+		json_file = json.load(urllib.request.urlopen(url))
+
+def load_panorama(collection_url, number):
+	url = json.load(urllib.request.urlopen(collection_url))[0]
+	wget.download(url, '/COURSES/CS_course/Coursework/nasa/media/PIA{}.jpg'.format(str(number)))
+</source>
+
+У результаті, користувач має також змогу переключатись між локціями за допомогою натискання на червону стрілку вгорі панорами, скрипт для якої був доданий у Unity.
